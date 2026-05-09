@@ -1,0 +1,6 @@
+nvidia-ml-py
+numpy
+pandas
+pyarrow
+matplotlib
+pytest

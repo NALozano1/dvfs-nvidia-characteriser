@@ -1,0 +1,16 @@
+out/
+out_*/
+# Local full-run verification clones of comprehensive configs (writable out_dir)
+handoff_verify_staging/
+__pycache__/
+*.pyc
+*.so
+*.o
+*.a
+build/
+bin/
+.venv/
+.pytest_cache/
+# Local-only helper scripts (may contain secrets) — never commit
+*.local.sh
+run_elevated.secret.sh

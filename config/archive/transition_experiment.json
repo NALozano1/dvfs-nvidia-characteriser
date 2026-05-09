@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "device": {
+    "cuda_visible_devices": "0",
+    "gpu_index": 0
+  },
+  "transition_experiment": {
+    "enabled": true,
+    "delta_sizes_MHz": [50, 100],
+    "directions": ["up", "down", "reset"],
+    "repetitions": 3,
+    "max_pairs_per_delta_direction": 2,
+    "sample_period_ms": 5.0,
+    "timeout_ms": 10000.0,
+    "consecutive_matches": 5,
+    "power_sampling": {
+      "enabled": true,
+      "source": "nvidia_smi_power_draw",
+      "period_ms_default": 100,
+      "period_ms_sweep": [5, 10, 20, 50, 100],
+      "max_overhead_fraction": 0.25
+    },
+    "state_axes": ["idle"],
+    "time_to_first_kernel": {
+      "enabled": true,
+      "benchmark": "launch_latency",
+      "benchmark_args": ["--warmup", "0", "--launches", "2000"]
+    }
+  },
+  "nvidia_smi_locking": {
+    "use_sudo": true
+  },
+  "benchmarks": {
+    "bin_dir": "bin"
+  },
+  "output": {
+    "out_dir": "out_transition_experiment_run2",
+    "write_parquet": true
+  }
+}
+

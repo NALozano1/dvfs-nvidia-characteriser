@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "device": {
+    "cuda_visible_devices": "0",
+    "gpu_index": 0
+  },
+  "nvidia_smi_locking": {
+    "use_sudo": false
+  },
+  "sweep": {
+    "lock_clocks": true,
+    "passes": ["down"],
+    "measure_clock_transition": {
+      "enabled": false,
+      "delta_steps": {
+        "enabled": false,
+        "MHz": [],
+        "directions": []
+      },
+      "power_sampling": {
+        "enabled": false,
+        "period_ms": 50
+      },
+      "prefix_fix": {
+        "enabled": false
+      }
+    },
+    "gpu_clock_step_MHz": 999999,
+    "gpu_clock_min_MHz": null,
+    "gpu_clock_max_MHz": null,
+    "mem_clock": {
+      "mode": "default_fixed"
+    },
+    "mem_sweep": {
+      "enabled": false,
+      "mem_clock_step_MHz": null,
+      "mem_clock_values_MHz": []
+    },
+    "manual_per_frequency": {
+      "enabled": true,
+      "only_pass": "down",
+      "benchmarks": ["fp32_fma"],
+      "skip_in_main_benchmarks": true,
+      "tag_prefix": "per_freq_probe:"
+    }
+  },
+  "runs": {
+    "warmup_iters": 2,
+    "bench_iters": 8,
+    "trials_per_batch": 1
+  },
+  "benchmarks": {
+    "enabled": ["fp32_fma"],
+    "bin_dir": "bin"
+  },
+  "ncu": {
+    "path": "ncu",
+    "clock_control": "none",
+    "target_processes": "all",
+    "replay_mode": "kernel",
+    "csv": true,
+    "save_ncu_rep": false,
+    "export_json_if_available": false,
+    "exhaustive_sections": {
+      "enabled": false,
+      "sections": []
+    },
+    "all_metrics": {
+      "enabled": false,
+      "initial_batch_size": 256,
+      "min_batch_size": 8,
+      "exclude_regex": []
+    },
+    "per_frequency": {
+      "enabled": true,
+      "benchmark": "fp32_fma",
+      "trials": 1,
+      "only_pass": "down",
+      "sections": ["SpeedOfLight"]
+    }
+  },
+  "nsys": {
+    "enabled": false,
+    "path": "nsys",
+    "profile_args": []
+  },
+  "telemetry": {
+    "nvml": {
+      "enabled": true
+    },
+    "dcgm": {
+      "enabled": false,
+      "mode": "auto"
+    }
+  },
+  "output": {
+    "out_dir": "out_retry_ncu_smoke",
+    "write_parquet": true
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "device": {
+    "cuda_visible_devices": "0",
+    "gpu_index": 0
+  },
+  "startup_noise_experiment": {
+    "enabled": true,
+    "delta_sizes_MHz": [50, 100],
+    "directions": ["up", "down", "reset"],
+    "repetitions": 3,
+    "max_pairs_per_delta_direction": 2,
+    "state_axes": ["idle"],
+    "nvml_sample_period_ms": 5.0,
+    "nvml_timeout_ms": 10000.0,
+    "nvml_consecutive_matches": 5,
+    "power_sampling": {
+      "enabled": true,
+      "period_ms": 100
+    },
+    "probe": {
+      "warmup_iters": 200,
+      "first_kernel_iters": 2000
+    }
+  },
+  "nvidia_smi_locking": {
+    "use_sudo": true
+  },
+  "benchmarks": {
+    "bin_dir": "bin"
+  },
+  "output": {
+    "out_dir": "out_startup_noise_experiment",
+    "write_parquet": false
+  }
+}
+

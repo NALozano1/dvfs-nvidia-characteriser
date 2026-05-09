@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "device": {
+    "cuda_visible_devices": "0",
+    "gpu_index": 0
+  },
+  "nvidia_smi_locking": {
+    "use_sudo": false
+  },
+  "sweep": {
+    "measure_clock_transition": {
+      "enabled": true,
+      "sample_period_ms": 5.0,
+      "timeout_ms": 10000.0,
+      "consecutive_matches": 5
+    },
+    "lock_clocks": true,
+    "gpu_clock_step_MHz": 2000000,
+    "gpu_clock_min_MHz": null,
+    "gpu_clock_max_MHz": null,
+    "mem_clock": {
+      "mode": "default_fixed"
+    },
+    "mem_sweep": {
+      "enabled": false,
+      "mem_clock_step_MHz": null,
+      "mem_clock_values_MHz": []
+    }
+  },
+  "runs": {
+    "warmup_iters": 2,
+    "bench_iters": 20,
+    "trials_per_batch": 3
+  },
+  "benchmarks": {
+    "enabled": ["fp32_fma"],
+    "bin_dir": "bin"
+  },
+  "ncu": {
+    "path": "/usr/local/cuda-12.8/nsight-compute-2025.1.1/ncu",
+    "clock_control": "none",
+    "target_processes": "all",
+    "replay_mode": "kernel",
+    "csv": true,
+    "save_ncu_rep": true,
+    "export_json_if_available": false,
+    "exhaustive_sections": {
+      "enabled": true,
+      "sections": [
+        "SpeedOfLight",
+        "MemoryWorkloadAnalysis",
+        "SchedulerStats",
+        "WarpStateStats",
+        "LaunchStats",
+        "InstructionStats"
+      ]
+    },
+    "all_metrics": {
+      "enabled": true,
+      "initial_batch_size": 256,
+      "min_batch_size": 8,
+      "exclude_regex": [".*__per_second.*"]
+    }
+  },
+  "nsys": {
+    "enabled": true,
+    "path": "nsys",
+    "profile_args": [
+      "profile",
+      "--trace=cuda,nvtx,osrt",
+      "--sample=none"
+    ]
+  },
+  "telemetry": {
+    "nvml": {
+      "enabled": true
+    },
+    "dcgm": {
+      "enabled": true,
+      "mode": "auto"
+    }
+  },
+  "output": {
+    "out_dir": "out_ncu_gpu_validation",
+    "write_parquet": false
+  }
+}

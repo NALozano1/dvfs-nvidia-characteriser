@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "device": {
+    "cuda_visible_devices": "0",
+    "gpu_index": 0
+  },
+  "nvidia_smi_locking": {
+    "use_sudo": true
+  },
+  "sweep": {
+    "measure_clock_transition": {
+      "enabled": true,
+      "sample_period_ms": 5.0,
+      "timeout_ms": 10000.0,
+      "consecutive_matches": 5
+    },
+    "lock_clocks": true,
+    "gpu_clock_step_MHz": 450,
+    "gpu_clock_min_MHz": null,
+    "gpu_clock_max_MHz": null,
+    "mem_clock": {
+      "mode": "default_fixed"
+    },
+    "mem_sweep": {
+      "enabled": false,
+      "mem_clock_step_MHz": null,
+      "mem_clock_values_MHz": []
+    }
+  },
+  "runs": {
+    "warmup_iters": 0,
+    "bench_iters": 1,
+    "trials_per_batch": 0
+  },
+  "benchmarks": {
+    "enabled": [],
+    "bin_dir": "bin"
+  },
+  "ncu": {
+    "path": "ncu",
+    "clock_control": "none",
+    "target_processes": "all",
+    "replay_mode": "kernel",
+    "csv": true,
+    "save_ncu_rep": false,
+    "export_json_if_available": false,
+    "exhaustive_sections": {
+      "enabled": false,
+      "sections": []
+    },
+    "all_metrics": {
+      "enabled": false,
+      "initial_batch_size": 256,
+      "min_batch_size": 8,
+      "exclude_regex": []
+    }
+  },
+  "nsys": {
+    "enabled": false,
+    "path": "nsys",
+    "profile_args": []
+  },
+  "telemetry": {
+    "nvml": {
+      "enabled": true
+    },
+    "dcgm": {
+      "enabled": false,
+      "mode": "auto"
+    }
+  },
+  "output": {
+    "out_dir": "out_reset_test",
+    "write_parquet": false
+  }
+}
+

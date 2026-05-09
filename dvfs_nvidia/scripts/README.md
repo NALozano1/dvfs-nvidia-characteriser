@@ -11,7 +11,7 @@ cd /path/to/dvfs_nvidia
 python3 -m pip install -r requirements.txt
 ```
 
-Use the same Python for normal runs as for root/sudo runs. Not in `requirements.txt`: NVIDIA driver (`nvidia-smi`), CUDA/`nvcc` (builds benches), optional `ncu` if configs turn on NCU.
+Use the same Python for normal runs as for root/sudo runs. Not in `requirements.txt`: NVIDIA driver (`nvidia-smi`), CUDA/`nvcc` (builds benches). Default comprehensive config uses NCU heavily: **sections on every bench × clock**, and **`all_metrics` once per clock** on the per-frequency probe (see **`per_frequency_only`** in `sweep.py`). Have **`ncu`** on `PATH` or **`DVFS_NVIDIA_NCU_PATH`** set.
 
 ## Sudo and `nvidia-smi`
 

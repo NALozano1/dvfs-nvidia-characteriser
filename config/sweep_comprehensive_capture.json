@@ -66,7 +66,7 @@
   "runs": {
     "warmup_iters": 2,
     "bench_iters": 20,
-    "trials_per_batch": 1
+    "trials_per_batch": 5
   },
   "benchmarks": {
     "enabled": [
@@ -97,7 +97,7 @@
     "save_ncu_rep": true,
     "export_json_if_available": false,
     "exhaustive_sections": {
-      "enabled": false,
+      "enabled": true,
       "sections": [
         "SpeedOfLight",
         "MemoryWorkloadAnalysis",
@@ -108,7 +108,8 @@
       ]
     },
     "all_metrics": {
-      "enabled": false,
+      "enabled": true,
+      "per_frequency_only": true,
       "initial_batch_size": 256,
       "min_batch_size": 8,
       "exclude_regex": [
@@ -118,7 +119,7 @@
     "per_frequency": {
       "enabled": true,
       "benchmark": "fp32_fma",
-      "trials": 1,
+      "trials": 2,
       "only_pass": "down",
       "sections": [
         "SpeedOfLight",

@@ -575,8 +575,9 @@ def _resolve_ncu_per_frequency_capture(cfg: dict[str, Any]) -> tuple[list[str], 
     Decide what Nsight Compute should run for ncu.per_frequency.
 
     Returns (section_names, include_all_metrics). Mirrors the main benchmark NCU
-    policy: if all_metrics is enabled, both all-metrics and section captures may
-    run; otherwise use exhaustive_sections if enabled, else per_frequency.sections,
+    policy: if all_metrics is enabled, per-frequency probes may capture the full metric
+    universe on the probe benchmark (see per_frequency_only for main-loop behavior);
+    section list follows exhaustive_sections if enabled, else per_frequency.sections,
     else a small default set so probe-only sweeps still get hardware counters.
     """
     ncu = cfg.get("ncu") or {}
@@ -606,6 +607,17 @@ def main() -> int:
 
     cfg_path = Path(args.config).resolve()
     cfg = _load_config(str(cfg_path))
+
+    _ncu_am = cfg.get("ncu", {}).get("all_metrics") or {}
+    _ncu_am_enabled = bool(_ncu_am.get("enabled"))
+    _ncu_am_main = _ncu_am_enabled and not bool(_ncu_am.get("per_frequency_only", False))
+    if _ncu_am_enabled and bool(_ncu_am.get("per_frequency_only")):
+        pf_en = bool((cfg.get("ncu", {}).get("per_frequency") or {}).get("enabled", False))
+        if not pf_en:
+            raise RuntimeError(
+                "ncu.all_metrics per_frequency_only requires ncu.per_frequency.enabled=true"
+            )
+
     # Treat paths in config as relative to the project root (dvfs_nvidia/).
     # For config files under dvfs_nvidia/config/*.json, project root is parent of "config".
     project_root = cfg_path.parent.parent
@@ -631,7 +643,7 @@ def main() -> int:
     ncu_exe = Path(ncu_path)
     _pf_secs0, _pf_all0 = _resolve_ncu_per_frequency_capture(cfg)
     ncu_needed = (not args.dry_run) and (
-        bool(cfg["ncu"]["all_metrics"]["enabled"])
+        _ncu_am_enabled
         or bool(cfg.get("ncu", {}).get("exhaustive_sections", {}).get("enabled", False))
         or bool(_pf_secs0)
         or bool(_pf_all0)
@@ -749,13 +761,13 @@ def main() -> int:
         available_sections: set[str] = set()
         _pf_secs_m, _pf_all_m = _resolve_ncu_per_frequency_capture(cfg)
         ncu_any = (
-            bool(cfg["ncu"]["all_metrics"]["enabled"])
+            _ncu_am_enabled
             or bool(cfg.get("ncu", {}).get("exhaustive_sections", {}).get("enabled", False))
             or bool(_pf_secs_m)
             or bool(_pf_all_m)
         )
         if ncu_any and not args.dry_run:
-            if cfg["ncu"]["all_metrics"]["enabled"] or _pf_all_m:
+            if _ncu_am_enabled or _pf_all_m:
                 metric_universe = _ncu_query_metrics(ncu_path)
             try:
                 available_sections = _ncu_list_sections(ncu_path)
@@ -1366,9 +1378,10 @@ def main() -> int:
                                     env=env,
                                 )
 
-                            # NCU: exhaustive sections and/or all-metrics (sections can run alone)
+                            # NCU: exhaustive sections and/or all-metrics (sections can run alone).
+                            # all_metrics can be restricted to per_frequency probes via per_frequency_only.
                             ncu_runs = not args.dry_run and (
-                                cfg["ncu"]["all_metrics"]["enabled"]
+                                _ncu_am_main
                                 or cfg["ncu"].get("exhaustive_sections", {}).get("enabled", False)
                             )
                             if ncu_runs:
@@ -1398,7 +1411,7 @@ def main() -> int:
                                             metrics_long.extend(srows)
                                             failures.extend(sfail)
 
-                                    if cfg["ncu"]["all_metrics"]["enabled"]:
+                                    if _ncu_am_main:
                                         mrows, ferr = _capture_all_metrics_for_point(
                                             run_id=run_id,
                                             trial_idx=t,

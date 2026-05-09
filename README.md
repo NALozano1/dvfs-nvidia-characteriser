@@ -22,10 +22,20 @@ This repo is designed to:
 - **CUDA Toolkit** with `nvcc` (used to build the microbench binaries under `src/bench/`)
 - **Python**: 3.9+ recommended (repo has been exercised with 3.10)
 
-### Optional profiler tools
+### Profiler tools (default = model-oriented)
 
-- **Nsight Compute** (`ncu`): required only if you enable NCU capture in the sweep config (`ncu.all_metrics.enabled` or `ncu.exhaustive_sections.enabled`).
-- **Nsight Systems** (`nsys`): optional (timeline/overlap). Disabled by default in most configs.
+The default comprehensive config is tuned so you can **fit an analytical / simulator-style model**: separate *per-benchmark* roofline-style NCU from a *full metric sweep* that only scales with **SM frequency**, not with the number of microbenches.
+
+| Mode | When it runs | Purpose |
+|------|----------------|--------|
+| **`ncu.exhaustive_sections`** (`true`) | Every benchmark × every locked SM clock (× `trials_per_batch`) | Stable section reports (Speed Of Light, memory, scheduler, …) per kernel and frequency for throughput / binding analysis. |
+| **`ncu.all_metrics` + `per_frequency_only`** (`true`/`true`) | Once per locked frequency on **`ncu.per_frequency.benchmark`** (`fp32_fma`) | Builds the wide NCU metric set (batched / conflict-split) **along the DVFS axis** without repeating it for every microbench. |
+
+**`trials_per_batch`** is **5** in the comprehensive config so section-based NCU rows aren’t single-shot noise.
+
+To turn off profiling (e.g. CI / no Nsight install): set **`exhaustive_sections.enabled`** and **`all_metrics.enabled`** to **`false`**, and **`per_frequency.enabled`** to **`false`** in your JSON (or use a small config under `config/archive/`).
+
+**Nsight Systems** (`nsys`) stays off by default (`nsys.enabled: false`).
 
 ### Python dependencies
 

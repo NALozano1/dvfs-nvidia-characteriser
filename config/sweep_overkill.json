@@ -61,7 +61,7 @@
     "save_ncu_rep": true,
     "export_json_if_available": false,
     "exhaustive_sections": {
-      "enabled": false,
+      "enabled": true,
       "sections": [
         "SpeedOfLight",
         "MemoryWorkloadAnalysis",

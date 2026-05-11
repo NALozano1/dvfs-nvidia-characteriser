@@ -9,7 +9,7 @@ import re
 import statistics
 import time
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from . import dcgm
 from . import multiproc_tests
@@ -88,15 +88,6 @@ def _resolve_ncu_executable_path(cfg_ncu_path: str) -> str:
 
     # Absolute or relative explicit path — do not silently replace distro shims except 'ncu' above.
     return hinted
-
-
-def _int_or_none(x: Any) -> int | None:
-    if x is None:
-        return None
-    try:
-        return int(x)
-    except Exception:
-        return None
 
 
 def _metric_excluded(name: str, patterns: list[str]) -> bool:
@@ -858,7 +849,6 @@ def main() -> int:
         results_rows: list[dict[str, Any]] = []
         metrics_long: list[dict[str, Any]] = []
         failures: list[dict[str, Any]] = []
-        telemetry_rows: list[dict[str, Any]] = []
 
         def incremental_flush(reason: str, wd: int) -> None:
             if incr_every <= 0:

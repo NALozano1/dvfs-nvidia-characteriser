@@ -173,9 +173,9 @@ Generated analysis artifacts (plots/tables) live under `analysis/**/out/` and ar
 
 ```bash
 cd dvfs_nvidia
-python3 analysis/all_plots_20260509T170535Z/plot_all_outputs.py \
+python3 tools/analysis/plot_all_outputs.py \
   --repo-root "$PWD" \
-  --out-dir analysis/all_plots_20260509T170535Z/out \
+  --out-dir analysis/all_plots/out \
   --sweep-dir out_comprehensive_capture/sweep_...GPU-... \
   --sweep-dir out_comprehensive_capture/sweep_...GPU-... \
   --transition-dir out_comprehensive_capture/transition_experiment_... \
@@ -185,9 +185,9 @@ python3 analysis/all_plots_20260509T170535Z/plot_all_outputs.py \
 To include P2P sweep data in the I/O panel, add one or more `--p2p-csv` flags pointing at `p2p_results.csv`:
 
 ```bash
-python3 analysis/all_plots_20260509T170535Z/plot_all_outputs.py \
+python3 tools/analysis/plot_all_outputs.py \
   --repo-root "$PWD" \
-  --out-dir analysis/all_plots_20260509T170535Z/out \
+  --out-dir analysis/all_plots/out \
   --sweep-dir out_comprehensive_capture/sweep_... \
   --sweep-dir out_comprehensive_capture/sweep_... \
   --p2p-csv out_p2p_smoke/p2p_sweep_*/p2p_results.csv

@@ -1,0 +1,33 @@
+[project]
+name = "dvfs-nvidia"
+version = "0.1.0"
+description = "NVIDIA GPU DVFS benchmarking/profiling workflow (frequency sweeps, NCU capture, telemetry)."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+  "nvidia-ml-py",
+  "numpy",
+  "pandas",
+  "pyarrow",
+  "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+dvfs-sweep = "dvfs_nvidia.scripts.sweep:main"
+dvfs-run-multi-gpu-sweep = "dvfs_nvidia.scripts.run_multi_gpu_sweep:main"
+dvfs-run-transition = "dvfs_nvidia.scripts.run_transition_experiment:main"
+dvfs-run-multi-gpu-transition = "dvfs_nvidia.scripts.run_multi_gpu_transition_experiment:main"
+dvfs-run-p2p-sweep = "dvfs_nvidia.scripts.run_p2p_frequency_sweep:main"
+dvfs-verify-sweep-outputs = "dvfs_nvidia.scripts.verify_sweep_outputs:main"
+dvfs-verify-sweep-completeness = "dvfs_nvidia.scripts.verify_sweep_completeness:main"
+dvfs-analyze-transitions = "dvfs_nvidia.scripts.analyze_transitions:main"
+dvfs-build-device-perf-table = "dvfs_nvidia.scripts.build_device_perf_table:main"
+dvfs-map-simulator-inputs = "dvfs_nvidia.scripts.map_simulator_inputs:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+

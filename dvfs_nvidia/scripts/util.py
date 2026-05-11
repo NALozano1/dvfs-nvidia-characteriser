@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import dataclasses
 import datetime as _dt
 import json
 import os
@@ -10,7 +9,7 @@ import shlex
 import subprocess
 import uuid
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 
 class CommandError(RuntimeError):
@@ -97,13 +96,4 @@ def host_metadata() -> dict[str, Any]:
         "python": platform.python_version(),
         "cwd": os.getcwd(),
     }
-
-
-@dataclasses.dataclass(frozen=True)
-class TrialKey:
-    gpu_uuid: str
-    benchmark: str
-    gpu_clock_MHz: int
-    mem_clock_MHz: int
-    trial_idx: int
 

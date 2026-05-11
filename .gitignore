@@ -1,6 +1,6 @@
 out/
 out_*/
-# Analysis outputs (keep analysis scripts tracked)
+# Analysis outputs (generated artifacts)
 analysis/**/out/
 analysis/**/out/**
 analysis/**/panels/
@@ -11,9 +11,6 @@ analysis/**/figures_pdf/
 analysis/**/figures_pdf/**
 analysis/**/tables/
 analysis/**/tables/**
-# Track analysis scripts (negate the broad patterns above)
-!analysis/**/*.py
-!analysis/**/*.md
 
 # Local full-run verification clones of comprehensive configs (writable out_dir)
 handoff_verify_staging/

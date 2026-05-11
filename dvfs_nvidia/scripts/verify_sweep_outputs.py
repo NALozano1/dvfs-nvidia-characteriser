@@ -103,6 +103,10 @@ def verify_results_csv(path: Path) -> list[str]:
         if status not in (None, "ok"):
             if bn == "io_p2p" and status == "skipped":
                 pass
+            elif status == "dry_run":
+                # Dry-run sweeps intentionally don't execute benchmarks, so primary metric keys
+                # may be absent. Treat as non-fatal for offline QA.
+                pass
             else:
                 errors.append(f"row{i}:bench_status:{status}:{tag}")
 
@@ -117,6 +121,8 @@ def verify_results_csv(path: Path) -> list[str]:
         if reqs:
             for k in reqs:
                 if k not in bo:
+                    if status == "dry_run":
+                        continue
                     errors.append(f"row{i}:missing_metric:{bn}:{k}")
                     continue
                 v = bo[k]

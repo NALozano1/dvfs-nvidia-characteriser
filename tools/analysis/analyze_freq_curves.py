@@ -157,20 +157,25 @@ def main() -> int:
     # Summary: per benchmark + clock, aggregate over GPUs
     metric_cols = sorted({c for c in curves.columns if c.endswith("_s") or c.endswith("_GBs") or c.endswith("_us") or c in ("bw_GBs", "bw_GBs_est", "h2d_GBs", "d2h_GBs")})
     group_cols = ["benchmark", "gpu_clock_MHz", "mem_clock_MHz"]
-    summary = curves[group_cols + metric_cols].groupby(group_cols, as_index=False).agg(["mean", "std", "count"])
-    # Flatten columns
-    summary.columns = [
-        "_".join([c for c in col if c]).rstrip("_") if isinstance(col, tuple) else str(col) for col in summary.columns
-    ]
+    if metric_cols:
+        summary = curves[group_cols + metric_cols].groupby(group_cols, as_index=False).agg(["mean", "std", "count"])
+        # Flatten columns
+        summary.columns = [
+            "_".join([c for c in col if c]).rstrip("_") if isinstance(col, tuple) else str(col) for col in summary.columns
+        ]
+    else:
+        # e.g. dry-run sweeps: no numeric metrics available
+        summary = curves[group_cols].drop_duplicates().sort_values(group_cols)
     summary_path = out_dir / "summary_by_benchmark.csv"
     summary.to_csv(summary_path, index=False)
 
     # Quick plots
     plots = out_dir / "plots"
-    for b, ks in METRIC_CANDIDATES.items():
-        for k in ks:
-            if k in curves.columns:
-                _plot_curve(curves, benchmark=b, metric=k, out_png=plots / f"{b}__{k}.png")
+    if metric_cols:
+        for b, ks in METRIC_CANDIDATES.items():
+            for k in ks:
+                if k in curves.columns:
+                    _plot_curve(curves, benchmark=b, metric=k, out_png=plots / f"{b}__{k}.png")
 
     # Short text summary focused on I/O
     io = curves[curves["benchmark"].isin(["io_h2d_d2h", "io_p2p"])].copy()

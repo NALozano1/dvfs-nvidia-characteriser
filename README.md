@@ -74,7 +74,9 @@ Shipping or cloning should include **source and configs**, not sweep artifacts:
 | `config/archive/` | Extra experiment JSON (smoke, NCU validation, startup-noise — see `config/archive/README.md`) |
 | `run_capture.sh`, `run_capture_nopasswd.sh`, `run_capture_in_sudo.sh`, `run_elevated.sh`, `run_elevated.example.sh` | Runners |
 | `Makefile`, `requirements.txt`, `tests/` | Build, deps, checks |
-| `reports/` | Optional ad-hoc report regeneration scripts |
+| `tools/reports/` | Optional ad-hoc report regeneration scripts |
+
+## Outputs
 
 **Do not commit** sweep outputs (parquet/csv/logs/NCU blobs). They appear under **`out_<name>/`** at the repo root (for example **`out_comprehensive_capture/`** for the default config). Patterns like `out_*` are **gitignored**; remove old trees locally before zipping (`rm -rf out_*`), using **`sudo rm -rf out_*`** if prior elevated runs created root-owned files.
 
@@ -257,4 +259,4 @@ Outputs go to the `out_dir` named in that JSON (for example `out_startup_noise_e
 
 ## Optional report scripts
 
-`reports/generate_report_artifacts.py` and related helpers expect local experiment output trees (for example under `out_startup_noise_experiment_full/`). They are not part of the default capture path.
+`tools/reports/generate_report_artifacts.py` and related helpers expect local experiment output trees (for example under `out_startup_noise_experiment_full/`). They are not part of the default capture path.

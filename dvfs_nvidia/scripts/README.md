@@ -50,6 +50,24 @@ Do not commit passwords.
 
 Single-GPU: `dvfs_nvidia.scripts.sweep`, `dvfs_nvidia.scripts.run_transition_experiment`.
 
+### Note on `io_p2p` under multi-GPU wrappers
+
+The per-GPU multi-process sweep wrapper sets `CUDA_VISIBLE_DEVICES=<i>`, so each worker only sees **one** GPU.
+That means the `io_p2p` microbench will (correctly) emit `status=skipped` / `reason=need_multi_gpu`.
+
+If you want an actual **P2P bandwidth vs SM clock** curve, use the coordinated runner:
+
+```bash
+PYTHONPATH="$PWD" python3 -m dvfs_nvidia.scripts.run_p2p_frequency_sweep \
+  --config config/sweep_comprehensive_capture.json --gpus 0,1 --use-sudo-locking
+```
+
+Light validation sweep knobs:
+
+- `--max-points N`: run only the first `N` SM clock points (max→down)
+- `--clock-step-MHz X`: override the configured `gpu_clock_step_MHz`
+- `--out-dir NAME`: override `output.out_dir` (useful if the configured output root is root-owned)
+
 All GPUs transitions:
 
 ```bash
@@ -61,6 +79,8 @@ PYTHONPATH="$PWD" python3 -m dvfs_nvidia.scripts.run_multi_gpu_transition_experi
 Subset: add `--gpus 0,1`.
 
 **Config file location:** path must look like `<repo>/<folder>/<file>.json` so the code can find repo root (`parent.parent` of the config path). Putting only `/tmp/foo.json` breaks paths.
+
+**Mid-run persists:** **`sweep.py`** rewrites **`results.csv`**, **`metrics_long`**, **`metrics_failures`** on a cadence (**`output.incremental_persist_every`**, benchmarks completed; probes and **`ncu_per_frequency`** flush as soon as that chunk finishes). Check **`manifests/<run_id>_progress.json`** for last checkpoint. **`metrics_agg`** / **`peaks_hints`** still write once at sweep end. **`0`** turns incremental off. Automatic resume not implemented—the progress JSON is for monitoring / manual replay planning.
 
 ## Where clocks reset to driver default
 

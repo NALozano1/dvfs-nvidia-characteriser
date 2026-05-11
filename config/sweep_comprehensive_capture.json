@@ -151,7 +151,8 @@
   },
   "output": {
     "out_dir": "out_comprehensive_capture",
-    "write_parquet": true
+    "write_parquet": true,
+    "incremental_persist_every": 1
   }
 }
 

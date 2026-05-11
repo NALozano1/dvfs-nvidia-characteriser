@@ -1,5 +1,20 @@
 out/
 out_*/
+# Analysis outputs (keep analysis scripts tracked)
+analysis/**/out/
+analysis/**/out/**
+analysis/**/panels/
+analysis/**/panels/**
+analysis/**/figures_png/
+analysis/**/figures_png/**
+analysis/**/figures_pdf/
+analysis/**/figures_pdf/**
+analysis/**/tables/
+analysis/**/tables/**
+# Track analysis scripts (negate the broad patterns above)
+!analysis/**/*.py
+!analysis/**/*.md
+
 # Local full-run verification clones of comprehensive configs (writable out_dir)
 handoff_verify_staging/
 __pycache__/

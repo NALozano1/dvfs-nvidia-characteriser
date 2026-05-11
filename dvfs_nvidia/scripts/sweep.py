@@ -175,6 +175,53 @@ def _write_rows_parquet(path: Path, rows: list[dict[str, Any]]) -> None:
         _write_rows_csv(path.with_suffix(".csv"), rows)
 
 
+def _persist_incremental_outputs(
+    *,
+    out_dir: Path,
+    results_path: Path,
+    write_parquet: bool,
+    results_rows: list[dict[str, Any]],
+    metrics_long: list[dict[str, Any]],
+    failures: list[dict[str, Any]],
+    log_fp: Any,
+    run_id: str,
+    gpu_uuid: str,
+    work_done: int,
+    total_work: int,
+    reason: str,
+) -> None:
+    """Rewrite tabular sweep outputs mid-run so crashes still leave partial CSV/Parquet on disk."""
+    _log(
+        log_fp,
+        f"incremental_persist_start reason={reason} work_done={work_done}/{total_work} "
+        f"results_rows={len(results_rows)} metrics_long={len(metrics_long)} failures={len(failures)}",
+    )
+    _write_rows_csv(results_path, results_rows)
+    if write_parquet:
+        _write_rows_parquet(out_dir / "metrics_long.parquet", metrics_long)
+        _write_rows_parquet(out_dir / "metrics_failures.parquet", failures)
+    else:
+        _write_rows_csv(out_dir / "metrics_long.csv", metrics_long)
+        _write_rows_csv(out_dir / "metrics_failures.csv", failures)
+
+    chk = out_dir / "manifests" / f"{run_id}_progress.json"
+    write_json(
+        chk,
+        {
+            "run_id": run_id,
+            "gpu_uuid": gpu_uuid,
+            "reason": reason,
+            "ts_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "work_done": work_done,
+            "total_work": total_work,
+            "results_rows": len(results_rows),
+            "metrics_long_rows": len(metrics_long),
+            "failure_rows": len(failures),
+        },
+    )
+    _log(log_fp, f"incremental_persist_done checkpoint={chk} (metrics_agg at sweep end only)")
+
+
 def _run_benchmark(bin_path: Path, args: list[str], *, env: dict[str, str] | None = None) -> dict[str, Any]:
     p = run_cmd([str(bin_path), *args], check=True, env=env)
     txt = p.stdout.strip()
@@ -754,6 +801,8 @@ def main() -> int:
     n_points = len(mem_list) * len(sm_sweep) * (len(sweep_passes) if not args.dry_run else 1)
     n_bench = len(benches)
     total_work = n_points * n_bench if n_bench else n_points
+    results_path = out_dir / "results.csv"
+    incr_every = int((cfg.get("output") or {}).get("incremental_persist_every", 1))
     try:
 
         # Metric universe / sections (skip when dry-run so this can run on machines without Nsight)
@@ -810,6 +859,27 @@ def main() -> int:
         metrics_long: list[dict[str, Any]] = []
         failures: list[dict[str, Any]] = []
         telemetry_rows: list[dict[str, Any]] = []
+
+        def incremental_flush(reason: str, wd: int) -> None:
+            if incr_every <= 0:
+                return
+            try:
+                _persist_incremental_outputs(
+                    out_dir=out_dir,
+                    results_path=results_path,
+                    write_parquet=write_parquet,
+                    results_rows=results_rows,
+                    metrics_long=metrics_long,
+                    failures=failures,
+                    log_fp=log_fp,
+                    run_id=run_id,
+                    gpu_uuid=gpu_uuid,
+                    work_done=wd,
+                    total_work=total_work,
+                    reason=reason,
+                )
+            except Exception as e:
+                _log(log_fp, f"incremental_persist_failed reason={reason} err={e!r}")
 
         bin_dir = (project_root / Path(cfg["benchmarks"]["bin_dir"])).resolve()
 
@@ -1242,6 +1312,9 @@ def main() -> int:
                             _log(log_fp, f"manual_probe_done pass={sweep_pass} sm={sm_clock} mem={mem_clock}")
                             ran_probe_set = True
                             ran_manual_probe_points.add(point_key)
+                            # Manual probes bypass work_done counters; persist immediately so BW rows survive crashes.
+                            if incr_every > 0:
+                                incremental_flush("manual_probe_complete", work_done)
 
                         if not benches:
                             work_done += 1
@@ -1255,6 +1328,8 @@ def main() -> int:
                                     log_fp,
                                     f"progress {work_done}/{total_work} sm={sm_clock} mem={mem_clock} no_benchmarks",
                                 )
+                            if incr_every > 0 and (incr_every == 1 or work_done % incr_every == 0):
+                                incremental_flush("no_benchmarks_tick", work_done)
 
                         benches_main = [] if (probe_enabled and probe_skip_duplicates and (not args.dry_run)) else benches
 
@@ -1333,6 +1408,8 @@ def main() -> int:
                                     log_fp,
                                     f"ncu_per_frequency_done pass={sweep_pass} sm={sm_clock} mem={mem_clock} bench={ncu_pf_bench}",
                                 )
+                                if incr_every > 0:
+                                    incremental_flush("ncu_per_frequency", work_done)
 
                         if not benches_main:
                             continue
@@ -1490,6 +1567,8 @@ def main() -> int:
                                     log_fp,
                                     f"progress {work_done}/{total_work} benchmark={b} sm={sm_clock} mem={mem_clock}",
                                 )
+                            if incr_every > 0 and (incr_every == 1 or work_done % incr_every == 0):
+                                incremental_flush(f"benchmark={b}", work_done)
         finally:
             _log(
                 log_fp,
@@ -1524,12 +1603,11 @@ def main() -> int:
                 else "cleanup_done (dry_run, nvml shutdown)",
             )
 
-        # Persist outputs
+        # Persist outputs (full re-write; includes metrics_agg / peaks not written incrementally)
         _log(
             log_fp,
             f"persist_start results_rows={len(results_rows)} metrics_long={len(metrics_long)} failures={len(failures)}",
         )
-        results_path = out_dir / "results.csv"
         _write_rows_csv(results_path, results_rows)
 
         # Aggregations / derived convenience datasets

@@ -14,7 +14,30 @@ import csv
 import json
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
+
+
+def _read_csv(path: Path) -> list[dict[str, str]]:
+    # results.csv contains JSON cells that can exceed the default csv module field limit.
+    try:
+        import sys
+
+        csv.field_size_limit(sys.maxsize)
+    except Exception:
+        try:
+            csv.field_size_limit(2**31 - 1)
+        except Exception:
+            pass
+    with path.open(newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def _strip_probe_prefix(name: str) -> str:
+    # Align with sweep.py naming for probe rows so completeness can be checked
+    # against config benchmark names (which are un-prefixed).
+    for p in ("per_freq_probe:", "per_freq:", "probe:"):
+        if name.startswith(p):
+            return name[len(p) :]
+    return name
 
 
 def main() -> int:
@@ -28,7 +51,7 @@ def main() -> int:
         print(f"FAIL: missing {results} (sweep not finished or crashed before persist)")
         return 2
 
-    rows = list(csv.DictReader(results.open(newline="")))
+    rows = _read_csv(results)
     manifest_dir = d / "manifests"
     expected_benches: list[str] | None = None
     if args.config and args.config.exists():
@@ -41,10 +64,10 @@ def main() -> int:
     for r in rows:
         sm = int(float(r["gpu_clock_MHz"]))
         mem_vals.add(int(float(r["mem_clock_MHz"])))
-        by_sm[sm].add(r.get("benchmark", ""))
+        by_sm[sm].add(_strip_probe_prefix(r.get("benchmark", "")))
 
     sm_list = sorted(by_sm.keys(), reverse=True)
-    all_benches = sorted({r.get("benchmark", "") for r in rows})
+    all_benches = sorted({_strip_probe_prefix(r.get("benchmark", "")) for r in rows})
 
     print(f"results.csv rows: {len(rows)}")
     print(f"unique SM MHz: {len(sm_list)} -> {sm_list}")

@@ -97,9 +97,10 @@ python3 -m dvfs_nvidia.scripts.sweep --config config/sweep_comprehensive_capture
 
 Outputs land under **`out_<out_dir>/sweep_<timestamp>_…`** (derived from JSON `output.out_dir`). Typical artifacts include:
 
-- `run.log`: append-only progress
-- `results.csv`: summary per frequency point / run
-- `metrics_long.parquet` (and/or csv): long-form metric store
+- `run.log`: append-only progress (includes **`incremental_persist_*`** lines during long captures)
+- `results.csv`: summary rows (rewritten on a cadence when **`output.incremental_persist_every`** is **≠ 0** so crashes still leave usable CSV)
+- `manifests/<run_id>_progress.json`: last checkpoint (**`work_done` / totals / row counts**)
+- `metrics_long.parquet` (and/or csv): long-form metric store (also rewritten incrementally; **`metrics_agg` is written once at sweep end**)
 - `ncu-reports/` (if profiling enabled)
 
 ## Single-runner for validation / handoff
@@ -110,7 +111,9 @@ Use one entrypoint:
 ./run_capture.sh
 ```
 
-This builds benchmarks, runs the comprehensive multi-GPU sweep, then (unless disabled) runs the paired transition experiment, and post-processes only sweep/transition directories **created during that invocation** (not every historic `sweep_*` folder).
+This builds benchmarks, runs the **full comprehensive multi-GPU sweep** (default config: `config/sweep_comprehensive_capture.json`), then (unless disabled) runs the paired transition experiment, and post-processes only sweep/transition directories **created during that invocation** (not every historic `sweep_*` folder).
+
+“Smoke” / light validation sweeps are **separate optional commands** (e.g. for the P2P runner) and are **not** part of `run_capture.sh`.
 
 Elevated variants:
 
@@ -134,6 +137,65 @@ export DVFS_NVIDIA_TRANSITION_CONFIG=/path/to/your_transition.json
 Sweep resolves the repo root from the **`--config` path** (`dirname` twice). Paths must therefore look like **`<repo>/<subdir>/<file>.json`** (same layout as **`config/foo.json`**), not an arbitrary lone file outside the repo hierarchy.
 
 Full capture **requires privileged clock locking** in normal configs (`lock_clocks=true`). Without `sudo`, `nvidia-smi --lock-gpu-clocks` fails (typically exit code **4**). Use **`./run_capture.sh`** with **`SUDO_PASSWORD`**, **`./run_capture_nopasswd.sh`** (NOPASSWD), or **`./run_capture_in_sudo.sh`**, unless you deliberately use configs that disable locking.
+
+## Coordinated GPU↔GPU P2P sweep (optional)
+
+The default multi-GPU sweep runs one process per GPU and sets `CUDA_VISIBLE_DEVICES=<i>` so each worker only sees one GPU. As a result, the `io_p2p` microbench will (correctly) self-skip with `reason=need_multi_gpu`.
+
+To measure **actual P2P bandwidth vs SM clock**, use:
+
+```bash
+cd dvfs_nvidia
+PYTHONPATH="$PWD" sudo -E python3 -m dvfs_nvidia.scripts.run_p2p_frequency_sweep \
+  --config config/sweep_comprehensive_capture.json \
+  --gpus 0,1 \
+  --use-sudo-locking
+```
+
+For a light validation sweep:
+
+```bash
+PYTHONPATH="$PWD" sudo -E python3 -m dvfs_nvidia.scripts.run_p2p_frequency_sweep \
+  --config config/sweep_comprehensive_capture.json \
+  --out-dir out_p2p_smoke \
+  --gpus 0,1 \
+  --max-points 4 \
+  --clock-step-MHz 400 \
+  --bytes $((64<<20)) --warmup 2 --iters 10 \
+  --use-sudo-locking
+```
+
+## Analysis / plotting (offline)
+
+Generated analysis artifacts (plots/tables) live under `analysis/**/out/` and are **gitignored**. The scripts are tracked.
+
+“Plot everything we have” for a given run:
+
+```bash
+cd dvfs_nvidia
+python3 analysis/all_plots_20260509T170535Z/plot_all_outputs.py \
+  --repo-root "$PWD" \
+  --out-dir analysis/all_plots_20260509T170535Z/out \
+  --sweep-dir out_comprehensive_capture/sweep_...GPU-... \
+  --sweep-dir out_comprehensive_capture/sweep_...GPU-... \
+  --transition-dir out_comprehensive_capture/transition_experiment_... \
+  --transition-dir out_comprehensive_capture/transition_experiment_...
+```
+
+To include P2P sweep data in the I/O panel, add one or more `--p2p-csv` flags pointing at `p2p_results.csv`:
+
+```bash
+python3 analysis/all_plots_20260509T170535Z/plot_all_outputs.py \
+  --repo-root "$PWD" \
+  --out-dir analysis/all_plots_20260509T170535Z/out \
+  --sweep-dir out_comprehensive_capture/sweep_... \
+  --sweep-dir out_comprehensive_capture/sweep_... \
+  --p2p-csv out_p2p_smoke/p2p_sweep_*/p2p_results.csv
+```
+
+Panel figures are copied under:
+- `analysis/.../out/panels/png/`
+- `analysis/.../out/panels/pdf/`
 
 ## Multi-GPU nodes (run all GPUs concurrently)
 
